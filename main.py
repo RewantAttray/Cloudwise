@@ -18,7 +18,6 @@ from estimator import WorkloadInput, estimate_workload
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
-STATIC_DIR.mkdir(exist_ok=True)
 
 
 @asynccontextmanager

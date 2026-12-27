@@ -14,7 +14,8 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
-LOCAL_SQLITE_PATH = os.getenv("LOCAL_SQLITE_PATH", "cloudwise_local.db")
+_DEFAULT_SQLITE = "/tmp/cloudwise_local.db" if os.getenv("VERCEL") else "cloudwise_local.db"
+LOCAL_SQLITE_PATH = os.getenv("LOCAL_SQLITE_PATH", _DEFAULT_SQLITE)
 
 
 def _is_postgres() -> bool:

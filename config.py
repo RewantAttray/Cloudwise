@@ -20,7 +20,11 @@ PROBLEM_NUMBER = 2
 
 def get_short_commit() -> str:
     """Return the short git commit SHA if available, else 'dev'."""
-    env_commit = os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT")
+    env_commit = (
+        os.getenv("VERCEL_GIT_COMMIT_SHA")
+        or os.getenv("RENDER_GIT_COMMIT")
+        or os.getenv("GIT_COMMIT")
+    )
     if env_commit:
         return env_commit[:7]
     try:
