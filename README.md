@@ -29,16 +29,18 @@ All tunable parameters and rate-card constants are stored in **[config.py](confi
 
 ## 3. Technical Architecture
 
+![CloudWise Architecture Diagram](architecture.png)
+
 ```mermaid
 flowchart LR
-  User["User Browser\n(HTML / CSS / JS + Chart.js)"] -->|HTTP / JSON| API["FastAPI Backend\n(Render Free Tier - PaaS)"]
+  User["User Browser\n(HTML / CSS / JS + Chart.js)"] -->|HTTPS / JSON| API["FastAPI Backend\n(Vercel Serverless Python - PaaS)"]
   API -->|Stateless Estimation| Engine["estimator.py + config.py"]
-  API -->|Read / Write Scenarios| DB["PostgreSQL\n(Supabase / Neon Free Tier - DBaaS)"]
+  API -->|Read / Write Scenarios| DB["PostgreSQL\n(Neon Free Tier - DBaaS)"]
 ```
 
-- **Frontend:** Vanilla HTML/CSS/JavaScript + Chart.js (served statically by FastAPI). Zero build step, easy to inspect and modify.
-- **Backend (PaaS — Render Free Web Service):** Python FastAPI + Uvicorn. Stateless REST API; no workload or scenario state is kept in server memory or local server disk in production.
-- **Database (DBaaS — Supabase or Neon PostgreSQL):** Stores saved scenarios (`id`, `name`, `workload_json`, `result_json`, `created_at`) via `DATABASE_URL`. Falls back to local SQLite (`cloudwise_local.db`) only when running offline without `DATABASE_URL`.
+- **Frontend:** Vanilla HTML/CSS/JavaScript + Chart.js (served via Vercel). Zero build step, easy to inspect and modify.
+- **Backend (PaaS — Vercel Serverless Python):** Python FastAPI. Stateless REST API; no workload or scenario state is kept in server memory or local server disk in production.
+- **Database (DBaaS — Neon PostgreSQL):** Stores saved scenarios (`id`, `name`, `workload_json`, `result_json`, `created_at`) via `DATABASE_URL`. Falls back to local SQLite (`cloudwise_local.db`) only when running offline without `DATABASE_URL`.
 - **Why PaaS + DBaaS:** Instead of managing Linux VMs (IaaS), OS patches, and manual backups, PaaS lets us deploy directly from GitHub with auto-HTTPS, while managed Postgres persists scenarios across server restarts.
 
 ---
