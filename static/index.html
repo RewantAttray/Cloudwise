@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudWise — Service-Model &amp; Cost Advisor</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">CW</div>
+      <div>
+        <h1>CloudWise</h1>
+        <p class="subtitle">Service-Model &amp; Cost Advisor &bull; Cloud Hackathon 2026</p>
+      </div>
+    </div>
+    <nav class="tabs no-print" aria-label="Primary">
+      <button class="tab-btn active" data-tab="advisor">Cost &amp; Elasticity Advisor</button>
+      <button class="tab-btn" data-tab="compare">Saved &amp; Compare</button>
+      <button class="tab-btn" data-tab="howto">How We Decide</button>
+    </nav>
+    <div class="topbar-actions no-print">
+      <span id="dbBadge" class="badge">DB: checking...</span>
+      <button id="printBtn" class="btn btn-secondary" title="Export PDF Report">Export PDF</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: ADVISOR -->
+    <section id="tab-advisor" class="tab-panel active">
+      <div class="grid-layout">
+        <!-- LEFT: WORKLOAD FORM -->
+        <aside class="card form-card no-print">
+          <div class="card-header">
+            <h2>1. Workload Profile</h2>
+            <span class="hint">30-day month (720 hrs)</span>
+          </div>
+
+          <div class="form-group">
+            <label for="presetSelect">Load Preset Template</label>
+            <select id="presetSelect">
+              <option value="exam">College Exam Portal (Morning + Evening Spike)</option>
+              <option value="flash">E-Commerce Flash Sale (Sharp Noon Spike)</option>
+              <option value="steady">Steady SaaS App (Flat Business Traffic)</option>
+              <option value="batch">Nightly Analytics &amp; Batch Job</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="workloadName">Scenario Name</label>
+            <input id="workloadName" type="text" value="College Exam Portal" maxlength="100" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="usersInput">Active Users</label>
+              <input id="usersInput" type="number" min="1" value="150" />
+            </div>
+            <div class="form-group">
+              <label for="storageInput">Storage (GB)</label>
+              <input id="storageInput" type="number" min="0" step="1" value="80" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="transferInput">Data Transfer Out (GB/mo)</label>
+              <input id="transferInput" type="number" min="0" step="1" value="200" />
+            </div>
+            <div class="form-group">
+              <label for="tierSelect">IaaS VM Tier</label>
+              <select id="tierSelect">
+                <option value="small">Small (100 req/s, ₹4/hr)</option>
+                <option value="medium" selected>Medium (200 req/s, ₹8/hr)</option>
+                <option value="large">Large (400 req/s, ₹16/hr)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="opsSelect">Operations Team</label>
+            <select id="opsSelect">
+              <option value="none">None (Prefer zero server management)</option>
+              <option value="small" selected>Small DevOps / Student Team</option>
+              <option value="dedicated">Dedicated Infra &amp; SysAdmin Team</option>
+            </select>
+          </div>
+
+          <div class="checkbox-group">
+            <label class="checkbox-label">
+              <input id="customCodeCheck" type="checkbox" checked />
+              <span>Requires custom backend code</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="complianceCheck" type="checkbox" />
+              <span>Strict on-premises data compliance</span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label>24-Hour Traffic Curve (req/s for hours 00–23)</label>
+            <div id="hourlyGrid" class="hourly-grid"></div>
+          </div>
+
+          <div class="form-actions">
+            <button id="calculateBtn" class="btn btn-primary">Calculate &amp; Simulate</button>
+            <button id="saveScenarioBtn" class="btn btn-accent">Save Scenario</button>
+          </div>
+          <p id="saveStatus" class="status-msg"></p>
+        </aside>
+
+        <!-- RIGHT: RESULTS -->
+        <div class="results-col">
+          <!-- Recommendation Banner -->
+          <div id="recommendationCard" class="card rec-card">
+            <div class="rec-header">
+              <div>
+                <span class="rec-tag">Recommended Service Model</span>
+                <h2 id="recModelName">—</h2>
+              </div>
+              <div class="rec-price">
+                <span class="rec-amount" id="recAmount">₹0</span>
+                <span class="rec-period">/ month</span>
+              </div>
+            </div>
+            <ul id="recReasons" class="rec-reasons"></ul>
+          </div>
+
+          <!-- KPI Strip -->
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <span class="kpi-label">Peak / Avg Load</span>
+              <strong id="kpiLoad" class="kpi-val">—</strong>
+              <span id="kpiSpike" class="kpi-sub">—</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Auto-Scale Waste</span>
+              <strong id="kpiWaste" class="kpi-val">—</strong>
+              <span id="kpiStaticWaste" class="kpi-sub">—</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Money Saved vs Static</span>
+              <strong id="kpiSaved" class="kpi-val text-green">—</strong>
+              <span class="kpi-sub">per 30-day month</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">SLA Breach Hours</span>
+              <strong id="kpiBreaches" class="kpi-val">—</strong>
+              <span id="kpiBreachHours" class="kpi-sub">1-hr scale-up delay</span>
+            </div>
+          </div>
+
+          <!-- Monthly Cost Comparison -->
+          <div class="card">
+            <div class="card-header">
+              <h2>2. Monthly Cost Comparison (30-Day Month)</h2>
+              <span class="hint">Compute + Storage + Transfer</span>
+            </div>
+            <div class="table-wrap">
+              <table id="costTable">
+                <thead>
+                  <tr>
+                    <th>Service Model</th>
+                    <th>Compute</th>
+                    <th>Storage</th>
+                    <th>Transfer</th>
+                    <th>Total / Mo</th>
+                    <th>Waste %</th>
+                    <th>SLA Breaches</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="chart-box">
+              <canvas id="costChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Elasticity Simulator -->
+          <div class="card">
+            <div class="card-header">
+              <h2>3. Elasticity Simulator (24-Hour Curve)</h2>
+              <span class="hint">Target 70% util &bull; Min 1 instance &bull; 1-hr scale-up delay</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="elasticityChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Break-Even Chart -->
+          <div class="card">
+            <div class="card-header">
+              <h2>4. 36-Month Break-Even Analysis (Cloud vs On-Prem)</h2>
+              <span id="breakevenBadge" class="badge">—</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="breakevenChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SAVED & COMPARE -->
+    <section id="tab-compare" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Saved Scenarios (Cloud DB)</h2>
+          <button id="refreshScenariosBtn" class="btn btn-secondary">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table id="savedTable">
+            <thead>
+              <tr>
+                <th>Scenario Name</th>
+                <th>Recommended</th>
+                <th>Monthly Cost</th>
+                <th>Peak req/s</th>
+                <th>Saved At</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Side-by-Side Scenario Comparison</h2>
+          <span class="hint">Pick any 2 saved scenarios</span>
+        </div>
+        <div class="compare-selectors">
+          <div class="form-group">
+            <label for="compareSelectA">Scenario A</label>
+            <select id="compareSelectA"></select>
+          </div>
+          <div class="form-group">
+            <label for="compareSelectB">Scenario B</label>
+            <select id="compareSelectB"></select>
+          </div>
+        </div>
+        <div id="compareResult" class="compare-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HOW WE DECIDE -->
+    <section id="tab-howto" class="tab-panel">
+      <div class="card">
+        <h2>How CloudWise Decides</h2>
+        <p class="lead">
+          Every calculation is deterministic and driven by the constants in <code>config.py</code>.
+          No magic numbers are hidden inside the UI.
+        </p>
+
+        <div class="howto-grid">
+          <div class="howto-box">
+            <h3>1. Instance Sizing Formula</h3>
+            <p>
+              To maintain headroom for sudden bursts, instances target
+              <strong id="cfgUtil">70%</strong> utilisation with at least
+              <strong id="cfgMinInst">1</strong> instance running at every hour:
+            </p>
+            <pre class="formula">instances(h) = max(MIN_INSTANCES, ceil(req_per_sec(h) / (capacity * 0.70)))</pre>
+          </div>
+
+          <div class="howto-box">
+            <h3>2. Elasticity &amp; 1-Hour Scale-Up Delay</h3>
+            <p>
+              Real VMs and containers take time to boot and pass health checks.
+              When traffic spikes at hour <code>h</code>, auto-scaling provisions the higher count
+              after a <strong id="cfgDelay">1-hour</strong> delay. Any hour where
+              <code>demand &gt; provisioned_capacity</code> is counted as an <strong>SLA Breach</strong>.
+            </p>
+          </div>
+
+          <div class="howto-box">
+            <h3>3. Service-Model Selection Rules</h3>
+            <ul>
+              <li><strong>Compliance On-Prem:</strong> Selected if strict local data residency is required.</li>
+              <li><strong>SaaS:</strong> Recommended when no custom backend code is needed (₹150/user/mo).</li>
+              <li><strong>PaaS:</strong> Preferred when there is no dedicated ops team and PaaS is within 25% of raw IaaS.</li>
+              <li><strong>Mixed / IaaS / Reserved:</strong> Chosen by lowest 30-day Total Cost of Ownership (Compute + Storage + Transfer).</li>
+            </ul>
+          </div>
+
+          <div class="howto-box">
+            <h3>4. Rate Card (30-Day Month = 720 Hours)</h3>
+            <table class="mini-table" id="rateCardTable">
+              <thead>
+                <tr><th>Model</th><th>Capacity</th><th>Rate</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
