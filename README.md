@@ -106,7 +106,7 @@ pytest -v
 ## 7. Important Links
 - **Live Deployed URL:** https://cloudwise-wheat-phi.vercel.app/
 - **GitHub Repository:** https://github.com/RewantAttray/Cloudwise
-- **Video Walkthrough:** *(Add your 3-minute demo video link here)*
+- **Video Walkthrough:** https://drive.google.com/file/d/1YMD7x8ATM2B79x2YZayffbhRUz-CpZBW/view?usp=sharing
 
 ---
 
